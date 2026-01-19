@@ -1,0 +1,42 @@
+TARGET := main_mpi
+SOURCES := main_mpi.cpp
+ARGS ?= 128 100 1.0
+NP ?= 4
+UNAME_S := $(shell uname -s)
+
+CXXFLAGS := -O3 -Wall -std=c++11
+LDLIBS :=
+
+ifeq ($(UNAME_S),Linux)
+    CXX := mpic++
+    MPI_RUN := mpirun
+else ifeq ($(UNAME_S),Darwin)
+    OPENMPI_PREFIX := $(shell brew --prefix openmpi 2>/dev/null || echo /opt/homebrew/opt/openmpi)
+    MPICH_PREFIX := $(shell brew --prefix mpich 2>/dev/null || echo /opt/homebrew/opt/mpich)
+    ifneq ($(wildcard $(OPENMPI_PREFIX)/bin/mpic++),)
+        CXX := $(OPENMPI_PREFIX)/bin/mpic++
+        MPI_RUN := $(OPENMPI_PREFIX)/bin/mpirun
+    else ifneq ($(wildcard $(MPICH_PREFIX)/bin/mpic++),)
+        CXX := $(MPICH_PREFIX)/bin/mpic++
+        MPI_RUN := $(MPICH_PREFIX)/bin/mpirun
+    else
+        CXX := mpic++
+        MPI_RUN := mpirun
+    endif
+else
+    $(error Unsupported OS: $(UNAME_S))
+endif
+
+all: $(TARGET)
+
+$(TARGET): $(SOURCES)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDLIBS)
+
+run: $(TARGET)
+	$(MPI_RUN) -np $(NP) ./$(TARGET) $(ARGS)
+
+clean:
+	rm -f $(TARGET)
+
+.PHONY: all clean run
+

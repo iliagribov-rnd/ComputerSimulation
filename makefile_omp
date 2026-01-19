@@ -1,0 +1,30 @@
+TARGET := main_omp
+SOURCES := main_omp.cpp
+ARGS ?= 128 100 2 1.0
+UNAME_S := $(shell uname -s)
+
+ifeq ($(UNAME_S),Linux)
+    CXX := g++
+    CXXFLAGS := -O3 -Wall -std=c++11 -fopenmp
+    LDLIBS :=
+else ifeq ($(UNAME_S),Darwin)
+    LIBOMP_PREFIX := $(shell brew --prefix libomp 2>/dev/null || echo /opt/homebrew/opt/libomp)
+    CXX := clang++
+    CXXFLAGS := -O3 -Wall -std=c++11 -Xpreprocessor -fopenmp -I$(LIBOMP_PREFIX)/include
+    LDLIBS := -L$(LIBOMP_PREFIX)/lib -lomp
+else
+    $(error Unsupported OS: $(UNAME_S))
+endif
+
+all: $(TARGET)
+
+$(TARGET): $(SOURCES)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDLIBS)
+
+run: $(TARGET)
+	./$(TARGET) $(ARGS)
+
+clean:
+	rm -f $(TARGET)
+
+.PHONY: all clean run
